@@ -1,7 +1,7 @@
 {
   "name": "bullmq-inflight",
   "version": "0.1.0",
-  "description": "Finds code changes that break the BullMQ jobs already waiting in your queue.",
+  "description": "Find BullMQ job changes that break jobs already waiting in the queue.",
   "keywords": [
     "bullmq",
     "nestjs",
@@ -46,5 +46,10 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",
     "zod": "^4.6.7"
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": true,
+    "printWidth": 120
   }
 }

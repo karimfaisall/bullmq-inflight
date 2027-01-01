@@ -1,0 +1,37 @@
+name: BullMQ queue safety
+description: Fail a pull request when it would break BullMQ jobs that are already queued.
+branding:
+  icon: shield
+  color: green
+inputs:
+  base:
+    description: Commit or branch that is deployed now. Defaults to the pull request's base.
+    default: ${{ github.event.pull_request.base.sha }}
+  types:
+    description: Types to compare instead of looking for workers, one per line, such as src/jobs.ts#JobData.
+    default: ''
+  strict:
+    description: Set to "true" to fail on warnings too.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - shell: bash
+      env:
+        ACTION_DIR: ${{ github.action_path }}
+        BASE: ${{ inputs.base }}
+        TYPES: ${{ inputs.types }}
+        STRICT: ${{ inputs.strict }}
+      run: |
+        mkdir "$RUNNER_TEMP/inflight"
+        cp -r "$ACTION_DIR"/{package.json,package-lock.json,src} "$RUNNER_TEMP/inflight"
+        npm ci --prefix "$RUNNER_TEMP/inflight" --omit=dev --ignore-scripts --silent
+        args=()
+        if [ "$STRICT" = "true" ]; then args+=(--strict); fi
+        while read -r type; do
+          if [ -n "$type" ]; then args+=("--type=$type"); fi
+        done <<< "$TYPES"
+        node "$RUNNER_TEMP/inflight/src/cli.ts" check "${args[@]}" -- "${BASE:-main}"

@@ -51,8 +51,10 @@ git.ts       the old version: what changed, and its content
 program.ts   both versions in one TypeScript program
 payloads.ts  finds the data type of every worker
 compare.ts   old type and new type in, list of mismatches out
-check.ts     runs the steps and turns mismatches into messages
-cli.ts       arguments, output, exit code
+rules.ts     turns a mismatch into a rule, a level and a fix
+check.ts     runs the steps
+output.ts    text and GitHub annotations
+cli.ts       arguments and exit codes
 ```
 
 There are no plugins, no config file and one dependency.

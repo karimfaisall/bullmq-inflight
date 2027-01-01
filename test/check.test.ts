@@ -102,15 +102,15 @@ test('deleted file', (t) => {
   assert.deepEqual(summary(report), ['warning job-removed queue "email"'])
 })
 
-test('a comment silences an issue', (t) => {
-  const report = checkChange(
-    t,
-    { 'email.ts': nestWorker('{ to: string }') },
-    {
-      'email.ts': nestWorker('{\n  to: string\n  // inflight-ignore: the queue is drained first\n  locale: string\n}'),
-    },
-  )
-  assert.deepEqual(summary(report), [])
+test('a comment silences one rule', (t) => {
+  const withComment = (rule: string) =>
+    checkChange(
+      t,
+      { 'email.ts': nestWorker('{ to: string }') },
+      { 'email.ts': nestWorker(`{\n  to: string\n  // inflight: ignore[${rule}]\n  locale: string\n}`) },
+    )
+  assert.deepEqual(summary(withComment('new-required-field')), [])
+  assert.equal(withComment('type-changed').issues.length, 1)
 })
 
 test('says which workers it could not check', (t) => {

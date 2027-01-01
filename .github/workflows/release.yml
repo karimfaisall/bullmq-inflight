@@ -1,0 +1,24 @@
+# Publishes to npm when a GitHub release is published. Pushing a tag alone doesn't publish anything.
+# First add this repo as a "trusted publisher" in the package's settings on npmjs.com (workflow: release.yml,
+# environment: npm). npm only offers that once the package exists, so publish the first version by hand.
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm publish

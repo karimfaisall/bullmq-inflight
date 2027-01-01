@@ -4,17 +4,7 @@ import { isUnknown, mismatches, type Mismatch } from './compare.ts'
 import { grep, readBase, repoRoot } from './git.ts'
 import { findPayloads, WORKER_FILE, type Payload, type TypeRef } from './payloads.ts'
 import { loadBothVersions, toBase } from './program.ts'
-
-export interface Issue {
-  rule: string
-  /** An error breaks jobs that are already waiting. A warning depends on how you deploy. */
-  severity: 'error' | 'warning'
-  job: string
-  message: string
-  fix: string
-  file: string
-  line: number
-}
+import { newJob, REMOVED, waitingJob, type Issue } from './rules.ts'
 
 export interface Report {
   base: string
@@ -65,90 +55,9 @@ function comparePayloads(checker: ts.TypeChecker, old: Payload, now: Payload): I
   // The other way round: during a rolling deploy, workers that still run the old code get new jobs.
   const rolling = mismatches(checker, now.type, old.type).filter((m) => !reported.has(m.path))
   return [
-    ...waiting.map((m) => ({ ...explainWaiting(m), job: job(m), ...locate(now, m) })),
-    ...rolling.map((m) => ({
-      rule: 'rolling-deploy',
-      severity: 'warning' as const,
-      job: job(m),
-      message: `Workers still on the old code ${explainRolling(m)}.`,
-      fix: 'Deploy the workers before the code that adds the jobs.',
-      ...locate(now),
-    })),
+    ...waiting.map((m) => ({ ...waitingJob(m), job: job(m), ...locate(now, m) })),
+    ...rolling.map((m) => ({ ...newJob(m), job: job(m), ...locate(now) })),
   ]
-}
-
-function explainWaiting(m: Mismatch): Pick<Issue, 'rule' | 'severity' | 'message' | 'fix'> {
-  const severity = 'error'
-  if (m.kind === 'value' && m.variant?.startsWith(`${m.path}: `)) return REMOVED // a whole kind of job is gone
-  const field = m.path ? `\`${m.path}\`` : 'The data'
-  switch (m.kind) {
-    case 'missing': {
-      if (!m.renamedFrom) {
-        return {
-          rule: 'new-required-field',
-          severity,
-          message: `${field} is new and required. Waiting jobs don't have it, so the worker reads undefined.`,
-          fix: `Make ${field} optional and handle jobs without it. Require it in a later deploy.`,
-        }
-      }
-      return {
-        rule: 'field-renamed',
-        severity,
-        message: `${field} replaced \`${m.renamedFrom}\`. Waiting jobs only have the old name, so the worker reads undefined.`,
-        fix: `Accept both names for one deploy, then drop \`${m.renamedFrom}\`.`,
-      }
-    }
-    case 'optional':
-      return {
-        rule: 'became-required',
-        severity,
-        message: `${field} is now required. Waiting jobs may not have it.`,
-        fix: `Keep ${field} optional until the old jobs are gone.`,
-      }
-    case 'value':
-      return {
-        rule: 'value-removed',
-        severity,
-        message: `${field} can no longer be ${m.from}. Waiting jobs may still have that value.`,
-        fix: `Keep handling ${m.from} until the old jobs are gone.`,
-      }
-    case 'narrowed':
-      return {
-        rule: 'type-narrowed',
-        severity: 'warning',
-        message: `${field} was any ${m.from} and is now ${m.to}. Waiting jobs may have another value.`,
-        fix: 'Fine if it only ever had these values. Otherwise keep handling the others.',
-      }
-    case 'type':
-      return {
-        rule: 'type-changed',
-        severity,
-        message: `${field} changed from ${m.from} to ${m.to}. Waiting jobs still have the old type.`,
-        fix: 'Accept both types for one deploy, or use a new field or job name.',
-      }
-  }
-}
-
-function explainRolling(m: Mismatch): string {
-  const field = m.path ? `\`${m.path}\`` : 'the data'
-  switch (m.kind) {
-    case 'missing':
-      return `need ${field}, which new jobs don't have`
-    case 'optional':
-      return `need ${field}, which new jobs may leave out`
-    case 'value':
-      return `don't know ${m.from} as a value of ${field}`
-    case 'narrowed':
-    case 'type':
-      return `expect ${field} to be ${m.to}, not ${m.from}`
-  }
-}
-
-const REMOVED = {
-  rule: 'job-removed',
-  severity: 'warning' as const,
-  message: 'The code that handles it is gone or has a new name. Waiting jobs still use the old one.',
-  fix: 'Stop adding these jobs first. Remove the worker once the queue is empty.',
 }
 
 /** The changed field itself if it's in the project, so the message lands on the right line of a pull request. */
@@ -159,10 +68,11 @@ function locate(payload: Payload, mismatch?: Mismatch): { file: string; line: nu
   return { file: source.fileName, line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1 }
 }
 
-/** `// inflight-ignore` on the reported line or the one above it. */
+/** `// inflight: ignore[rule]` on the reported line or the one above it. */
 function isIgnored(program: ts.Program, issue: Issue): boolean {
   const lines = program.getSourceFile(issue.file)?.text.split('\n') ?? []
-  return lines.slice(Math.max(0, issue.line - 2), issue.line).some((line) => line.includes('inflight-ignore'))
+  const comment = `inflight: ignore[${issue.rule}]`
+  return lines.slice(Math.max(0, issue.line - 2), issue.line).some((line) => line.includes(comment))
 }
 
 function sibling(field: string, name: string): string {

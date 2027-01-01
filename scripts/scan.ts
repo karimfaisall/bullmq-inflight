@@ -10,7 +10,8 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { check, type Issue } from '../src/check.ts'
+import { check } from '../src/check.ts'
+import type { Issue } from '../src/rules.ts'
 
 interface Project {
   /** Where the project declares its job data. Other commits are skipped. */
