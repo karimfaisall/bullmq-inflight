@@ -18,7 +18,9 @@
     "url": "git+https://github.com/karimfaisall/bullmq-inflight.git"
   },
   "type": "module",
-  "bin": "dist/cli.js",
+  "bin": {
+    "bullmq-inflight": "dist/cli.js"
+  },
   "files": [
     "dist"
   ],

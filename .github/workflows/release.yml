@@ -1,6 +1,6 @@
 # Publishes to npm when a GitHub release is published. Pushing a tag alone doesn't publish anything.
 # First add this repo as a "trusted publisher" in the package's settings on npmjs.com (workflow: release.yml,
-# environment: npm). npm only offers that once the package exists, so publish the first version by hand.
+# environment: npm, allowed action: npm publish). Do it right before a release: npm drops it if unused for 2 days.
 name: Release
 on:
   release:
