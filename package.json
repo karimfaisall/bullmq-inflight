@@ -1,0 +1,50 @@
+{
+  "name": "bullmq-inflight",
+  "version": "0.1.0",
+  "description": "Finds code changes that break the BullMQ jobs already waiting in your queue.",
+  "keywords": [
+    "bullmq",
+    "nestjs",
+    "queue",
+    "redis",
+    "deploy",
+    "compatibility",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "Faisal Karim",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karimfaisall/bullmq-inflight.git"
+  },
+  "type": "module",
+  "bin": "dist/cli.js",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "format": "prettier --write .",
+    "typecheck": "tsc",
+    "test": "node --test 'test/*.test.ts'",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "typescript": "~6.0.3"
+  },
+  "devDependencies": {
+    "@nestjs/bullmq": "^12.1.0",
+    "@nestjs/common": "^12.8.0",
+    "@nestjs/core": "^12.8.0",
+    "@types/node": "^22.20.8",
+    "bullmq": "^6.9.13",
+    "ioredis": "^6.2.0",
+    "prettier": "^3.10.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  }
+}
